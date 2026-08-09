@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cotizador & Modo Vidreco Extremo</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --color-principal: #00e5ff;
+      --color-secundario: #2979ff;
+      --fondo-1: #030f1e;
+      --fondo-2: #082338;
+      --caja: rgba(10, 25, 47, 0.88);
+      --texto: #ffffff;
+    }
+
+    body.tema-templado {
+      --color-principal: #00e676;
+      --color-secundario: #1de9b6;
+      --fondo-1: #021a12;
+      --fondo-2: #063826;
+      --caja: rgba(8, 38, 28, 0.88);
+    }
+
+    body.tema-bronce {
+      --color-principal: #ff9100;
+      --color-secundario: #ffea00;
+      --fondo-1: #1a0f02;
+      --fondo-2: #382106;
+      --caja: rgba(38, 23, 8, 0.88);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--texto);
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, var(--fondo-1), var(--fondo-2));
+      transition: background 0.6s ease;
+    }
+
+    #fondo {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+    }
+
+    .pantalla {
+      display: none;
+      width: 92%;
+      max-width: 780px;
+      padding: 38px 28px;
+      border: 2px solid color-mix(in srgb, var(--color-principal) 70%, white);
+      border-radius: 30px;
+      background: var(--caja);
+      backdrop-filter: blur(15px);
+      box-shadow:
+        0 0 30px var(--color-principal),
+        0 0 80px color-mix(in srgb, var(--color-principal) 40%, transparent);
+    }
+
+    .pantalla.activa {
+      display: block;
+      animation: aparecer 0.65s cubic-bezier(.17,.67,.35,1.35);
+    }
+
+    @keyframes aparecer {
+      from {
+        opacity: 0;
+        transform: scale(0.65) translateY(70px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .sacudir {
+      animation: sacudir 0.5s linear;
+    }
+
+    @keyframes sacudir {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-16px); }
+      40% { transform: translateX(16px); }
+      60% { transform: translateX(-12px); }
+      80% { transform: translateX(12px); }
+    }
+
+    .etiqueta {
+      margin: 0;
+      color: #ffd60a;
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 10px 0 16px;
+      font-size: clamp(34px, 6.5vw, 62px);
+      line-height: 1.05;
+      text-shadow: 0 0 12px white, 0 0 35px var(--color-principal);
+      animation: brillo 2s infinite alternate;
+    }
+
+    @keyframes brillo {
+      from {
+        transform: scale(1);
+      }
+
+      to {
+        transform: scale(1.035);
+        text-shadow: 0 0 18px white, 0 0 60px var(--color-principal);
+      }
+    }
+
+    .subtitulo {
+      margin: 0 0 28px;
+      color: #dddddd;
+      font-size: clamp(18px, 3vw, 25px);
+    }
+
+    .botones {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(130px, 1fr));
+      gap: 14px;
+      max-width: 580px;
+      margin: auto;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      min-height: 80px;
+      padding: 14px;
+      color: white;
+      font-size: clamp(16px, 2.3vw, 21px);
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s, filter 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-7px) scale(1.05);
+      filter: brightness(1.2);
+    }
+
+    button:active {
+      transform: scale(0.93);
+    }
+
+    .icono {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 30px;
+    }
+
+    .boton-cotizar {
+      background: linear-gradient(135deg, #00c853, #00e676);
+      color: #071108;
+      box-shadow: 0 0 20px #00e676;
+      animation: respirarVerde 1.4s infinite;
+    }
+
+    .boton-descuento {
+      background: linear-gradient(135deg, #ff8a00, #ffd60a);
+      color: #271500;
+      box-shadow: 0 0 20px #ffd60a;
+    }
+
+    .boton-duro {
+      background: linear-gradient(135deg, #00b0ff, #00e5ff);
+      color: #002233;
+      box-shadow: 0 0 20px #00e5ff;
+    }
+
+    .boton-miedo {
+      background: linear-gradient(135deg, #d50000, #ff1744);
+      box-shadow: 0 0 20px #ff1744;
+      animation: respirarRojo 1.4s infinite 0.3s;
+    }
+
+    @keyframes respirarVerde {
+      50% {
+        box-shadow: 0 0 45px #00e676;
+      }
+    }
+
+    @keyframes respirarRojo {
+      50% {
+        box-shadow: 0 0 45px #ff1744;
+      }
+    }
+
+    .panel-abajo {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .boton-mini {
+      min-height: auto;
+      padding: 10px 15px;
+      border-radius: 12px;
+      background: #182e4a;
+      font-size: 16px;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.15);
+    }
+
+    .resultado {
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      border: 2px solid rgba(255, 255, 255, 0.17);
+      border-radius: 22px;
+      background: rgba(0, 0, 0, 0.42);
+      font-size: clamp(24px, 4.5vw, 45px);
+      font-weight: bold;
+      line-height: 1.3;
+      text-shadow: 0 0 18px currentColor;
+    }
+
+    .resultado.verde { color: #56ff86; }
+    .resultado.rojo { color: #ff7185; }
+    .resultado.amarillo { color: #ffe36b; }
+    .resultado.azul { color: #70d8ff; }
+
+    .cursor {
+      display: inline-block;
+      width: 6px;
+      height: 1em;
+      margin-left: 6px;
+      vertical-align: middle;
+      background: currentColor;
+      animation: parpadear 0.7s infinite;
+    }
+
+    @keyframes parpadear {
+      50% { opacity: 0; }
+    }
+
+    .barra-fondo {
+      width: 100%;
+      height: 13px;
+      overflow: hidden;
+      margin-top: 25px;
+      border-radius: 20px;
+      background: #182e4a;
+    }
+
+    .barra {
+      width: 0%;
+      height: 100%;
+      border-radius: 20px;
+      background: linear-gradient(
+        90deg,
+        #00e5ff,
+        #00e676,
+        #ffd60a,
+        #ff1744
+      );
+      transition: width 1.3s ease;
+    }
+
+    .contador {
+      margin: 15px 0 0;
+      color: #dcdcdc;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .volver {
+      margin-top: 25px;
+      min-height: 65px;
+      background: linear-gradient(135deg, #2979ff, #00e5ff);
+      color: #001220;
+      box-shadow: 0 0 18px #2979ff;
+    }
+
+    .confeti {
+      position: fixed;
+      top: -30px;
+      width: 12px;
+      height: 20px;
+      border-radius: 2px;
+      z-index: 10;
+      animation: caer 3.8s linear forwards;
+    }
+
+    @keyframes caer {
+      to {
+        transform: translateY(115vh) rotate(1080deg);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .botones {
+        grid-template-columns: 1fr;
+      }
+
+      .pantalla {
+        padding: 30px 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="fondo"></canvas>
+
+  <!-- Pantalla principal -->
+  <main id="pantallaInicio" class="pantalla activa">
+    <p class="etiqueta">🪟 Vidriería & Aluminios Express 🪟</p>
+    <h1>¿QUÉ VIDRIO<br>BUSCAS HOY?</h1>
+    <p class="subtitulo">Selecciona una opción para tu proyecto, maestro. 🛠️</p>
+
+    <div class="botones">
+      <button class="boton-cotizar" onclick="elegir('cotizar')">
+        <span class="icono">📏</span>
+        Cotizar Vidrio
+      </button>
+
+      <button class="boton-duro" onclick="elegir('templado')">
+        <span class="icono">🛡️</span>
+        Vidrio Templado
+      </button>
+
+      <button class="boton-descuento" onclick="elegir('descuento')">
+        <span class="icono">💎</span>
+        Espejo a Medida
+      </button>
+
+      <button class="boton-miedo" onclick="elegir('roto')">
+        <span class="icono">💥</span>
+        Tengo Vidrio Roto
+      </button>
+    </div>
+
+    <div class="panel-abajo">
+      <button class="boton-mini" onclick="cambiarTema()">🎨 Cambiar Cristal</button>
+      <button class="boton-mini" onclick="cambiarSonido()">🔊 Sonido: ON</button>
+      <button class="boton-mini" onclick="sorpresa()">🎲 Asesoría Flash</button>
+    </div>
+  </main>
+
+  <!-- Pantalla de respuesta -->
+  <main id="pantallaRespuesta" class="pantalla">
+    <p class="etiqueta">📢 Asesoría Técnica de Vidrios</p>
+
+    <div id="textoResultado" class="resultado"></div>
+
+    <div class="barra-fondo">
+      <div id="barraProgreso" class="barra"></div>
+    </div>
+
+    <p id="contador" class="contador">Resistencia del Cristal: 0%</p>
+
+    <button class="volver" onclick="volverInicio()">🔙 VOLVER AL MENÚ</button>
+  </main>
+
+  <script>
+    let sonidoActivo = true;
+    let temaActual = 0;
+    let intervaloEscritura;
+
+    const temas = ["", "tema-templado", "tema-bronce"];
+
+    const frasesCotizar = [
+      "¡EXCELENTE ELECCIÓN! MEDIMOS Y CORTAMOS CON PRECISIÓN MILIMÉTRICA. 📐✨",
+      "VENTANAS, MAMAPARAS Y SISTEMA NOVA AL MEJOR PRECIO DEL MERCADO. 🏗️",
+      "MÁNDANOS TUS MEDIDAS (ANCHO X ALTO) Y TE DAMOS PRECIO EN 1 MINUTO. ⏱️",
+      "TRABAJAMOS CRISTALES DE 4MM, 6MM, 8MM Y 10MM. ¡A LA MEDIDA PERFECTA! 🪟"
+    ];
+
+    const frasesTemplado = [
+      "MÁXIMA SEGURIDAD: 5 VECES MÁS RESISTENTE QUE EL VIDRIO CRUDE. 🛡️",
+      "IDEAL PARA DUCHAS, PUERTAS Y FACHADAS. RESISTE IMPACTOS Y CALOR. 🚿🔥",
+      "INCLUYE PERFORACIONES Y ACCESORIOS EN ACERO INOXIDABLE DE PRIMERA. 🔩",
+      "¡EL REY DE LOS CRISTALES! SEGURIDAD Y ELEGANCIA GARANTIZADA. 👑"
+    ];
+
+    const frasesEspejo = [
+      "ESPEJOS CRISTALINOS SIN DEFORMACIÓN. ¡PARA TU BAÑO O GIMNASIO! 🪞✨",
+      "CON BISELADO, CANTO PULIDO O LUZ LED POSTERIOR. ¡QUEDA ESPECTACULAR! 💡",
+      "MISMOS QUE AMPLIAN TUS ESPACIOS Y LE DAN MÁS LUZ A TU HOGAR. 🏠"
+    ];
+
+    const frasesRoto = [
+      "¡ALERTA DE EMERGENCIA! 🚨 CAMBIAMOS TU VIDRIO EN TIEMPO RÉCORD.",
+      "NO TE ARRIESGUES A CORTARTE, MI CAUSA. NOSOTROS LO RETIRAMOS Y CAMBIAMOS. 🩹",
+      "SERVICIO RÁPIDO DE REEMPLAZO DE VENTANAS Y PUERTAS ROTAS. 🛠️"
+    ];
+
+    function numeroAleatorio(lista) {
+      return lista[Math.floor(Math.random() * lista.length)];
+    }
+
+    function sonido(tipo) {
+      if (!sonidoActivo) return;
+
+      const audio = new (window.AudioContext || window.webkitAudioContext)();
+      
+      if (audio.state === 'suspended') {
+        audio.resume();
+      }
+
+      const oscilador = audio.createOscillator();
+      const volumen = audio.createGain();
+
+      oscilador.connect(volumen);
+      volumen.connect(audio.destination);
+
+      if (tipo === "bueno") {
+        oscilador.frequency.setValueAtTime(520, audio.currentTime);
+        oscilador.frequency.exponentialRampToValueAtTime(1050, audio.currentTime + 0.25);
+      } else {
+        oscilador.frequency.setValueAtTime(300, audio.currentTime);
+        oscilador.frequency.exponentialRampToValueAtTime(120, audio.currentTime + 0.35);
+      }
+
+      volumen.gain.setValueAtTime(0.12, audio.currentTime);
+      volumen.gain.exponentialRampToValueAtTime(0.01, audio.currentTime + 0.35);
+
+      oscilador.start();
+      oscilador.stop(audio.currentTime + 0.35);
+    }
+
+    function elegir(opcion) {
+      let texto = "";
+      let clase = "";
+      let progreso = 0;
+      let sonidoTipo = "bueno";
+
+      if (opcion === "cotizar") {
+        texto = numeroAleatorio(frasesCotizar);
+        clase = "verde";
+        progreso = 85;
+        lanzarConfeti();
+      }
+
+      if (opcion === "templado") {
+        texto = numeroAleatorio(frasesTemplado);
+        clase = "azul";
+        progreso = 100;
+        lanzarConfeti();
+      }
+
+      if (opcion === "descuento") {
+        texto = numeroAleatorio(frasesEspejo);
+        clase = "amarillo";
+        progreso = 90;
+      }
+
+      if (opcion === "roto") {
+        texto = numeroAleatorio(frasesRoto);
+        clase = "rojo";
+        progreso = 40;
+        sonidoTipo = "malo";
+        document.getElementById("pantallaInicio").classList.add("sacudir");
+
+        setTimeout(function () {
+          document.getElementById("pantallaInicio").classList.remove("sacudir");
+        }, 500);
+      }
+
+      sonido(sonidoTipo);
+
+      setTimeout(function () {
+        document.getElementById("pantallaInicio").classList.remove("activa");
+        document.getElementById("pantallaRespuesta").classList.add("activa");
+
+        const resultado = document.getElementById("textoResultado");
+        resultado.className = "resultado " + clase;
+
+        escribirTexto(texto);
+        actualizarProgreso(progreso);
+      }, opcion === "roto" ? 500 : 120);
+    }
+
+    function escribirTexto(texto) {
+      clearInterval(intervaloEscritura);
+
+      const caja = document.getElementById("textoResultado");
+      caja.innerHTML = "";
+
+      let posicion = 0;
+
+      intervaloEscritura = setInterval(function () {
+        caja.innerHTML =
+          texto.substring(0, posicion + 1) +
+          '<span class="cursor"></span>';
+
+        posicion++;
+
+        if (posicion >= texto.length) {
+          clearInterval(intervaloEscritura);
+
+          setTimeout(function () {
+            caja.innerHTML = texto;
+          }, 600);
+        }
+      }, 28);
+    }
+
+    function actualizarProgreso(valorFinal) {
+      const barra = document.getElementById("barraProgreso");
+      const contador = document.getElementById("contador");
+
+      barra.style.width = "0%";
+      contador.innerHTML = "Resistencia del Cristal: 0%";
+
+      setTimeout(function () {
+        barra.style.width = valorFinal + "%";
+      }, 100);
+
+      let valorActual = 0;
+
+      const contar = setInterval(function () {
+        valorActual += 1;
+        contador.innerHTML = "Resistencia del Cristal: " + valorActual + "%";
+
+        if (valorActual >= valorFinal) {
+          clearInterval(contar);
+        }
+      }, 15);
+    }
+
+    function volverInicio() {
+      clearInterval(intervaloEscritura);
+
+      document.getElementById("pantallaRespuesta").classList.remove("activa");
+      document.getElementById("pantallaInicio").classList.add("activa");
+      document.getElementById("textoResultado").innerHTML = "";
+      document.getElementById("barraProgreso").style.width = "0%";
+    }
+
+    function cambiarTema() {
+      document.body.classList.remove("tema-templado", "tema-bronce");
+
+      temaActual++;
+      if (temaActual >= temas.length) {
+        temaActual = 0;
+      }
+
+      if (temas[temaActual] !== "") {
+        document.body.classList.add(temas[temaActual]);
+      }
+    }
+
+    function cambiarSonido() {
+      sonidoActivo = !sonidoActivo;
+
+      const botones = document.querySelectorAll(".boton-mini");
+      botones[1].innerHTML = sonidoActivo
+        ? "🔊 Sonido: ON"
+        : "🔇 Sonido: OFF";
+    }
+
+    function sorpresa() {
+      const opciones = ["cotizar", "templado", "descuento", "roto"];
+      elegir(numeroAleatorio(opciones));
+    }
+
+    function lanzarConfeti() {
+      const colores = [
+        "#00e5ff",
+        "#00e676",
+        "#ffd60a",
+        "#2979ff",
+        "#ffffff"
+      ];
+
+      for (let i = 0; i < 120; i++) {
+        const confeti = document.createElement("div");
+
+        confeti.className = "confeti";
+        confeti.style.left = Math.random() * 100 + "vw";
+        confeti.style.backgroundColor = numeroAleatorio(colores);
+        confeti.style.animationDelay = Math.random() * 1.2 + "s";
+
+        document.body.appendChild(confeti);
+
+        setTimeout(function () {
+          confeti.remove();
+        }, 5000);
+      }
+    }
+
+    // Animación de red / destellos de cristal
+    const canvas = document.getElementById("fondo");
+    const ctx = canvas.getContext("2d");
+
+    let ancho;
+    let alto;
+    let particulas = [];
+
+    function ajustarCanvas() {
+      ancho = canvas.width = window.innerWidth;
+      alto = canvas.height = window.innerHeight;
+    }
+
+    function crearParticulas() {
+      particulas = [];
+
+      for (let i = 0; i < 90; i++) {
+        particulas.push({
+          x: Math.random() * ancho,
+          y: Math.random() * alto,
+          radio: Math.random() * 2 + 0.5,
+          velocidadX: (Math.random() - 0.5) * 0.7,
+          velocidadY: (Math.random() - 0.5) * 0.7
+        });
+      }
+    }
+
+    function animarFondo() {
+      ctx.clearRect(0, 0, ancho, alto);
+
+      particulas.forEach(function (particula) {
+        particula.x += particula.velocidadX;
+        particula.y += particula.velocidadY;
+
+        if (particula.x < 0 || particula.x > ancho) particula.velocidadX *= -1;
+        if (particula.y < 0 || particula.y > alto) particula.velocidadY *= -1;
+
+        ctx.beginPath();
+        ctx.arc(particula.x, particula.y, particula.radio, 0, Math.PI * 2);
+        ctx.fillStyle = "#00e5ff";
+        ctx.fill();
+      });
+
+      for (let i = 0; i < particulas.length; i++) {
+        for (let j = i + 1; j < particulas.length; j++) {
+          const distanciaX = particulas[i].x - particulas[j].x;
+          const distanciaY = particulas[i].y - particulas[j].y;
+          const distancia = Math.sqrt(distanciaX * distanciaX + distanciaY * distanciaY);
+
+          if (distancia < 120) {
+            ctx.beginPath();
+            ctx.moveTo(particulas[i].x, particulas[i].y);
+            ctx.lineTo(particulas[j].x, particulas[j].y);
+            ctx.strokeStyle = "rgba(0, 229, 255, 0.12)";
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(animarFondo);
+    }
+
+    window.addEventListener("resize", function () {
+      ajustarCanvas();
+      crearParticulas();
+    });
+
+    ajustarCanvas();
+    crearParticulas();
+    animarFondo();
+  </script>
+</body>
+</html>
